@@ -63,6 +63,7 @@ def _stamp_mactrl_formula(
     *,
     owner: str,
     tag: str,
+    core_tag: str,
     mactrl_sha256: str,
     core_sha256: str,
 ) -> bool:
@@ -86,7 +87,7 @@ def _stamp_mactrl_formula(
     # Nested resource "mactrl-core" url + sha256
     updated = re.sub(
         r'(  resource "mactrl-core" do\n    url ")https://github\.com/[^/]+/mactrl-core/archive/refs/tags/[^"]+\.tar\.gz("\n    sha256 ")[0-9a-f]{64}(")',
-        rf'\g<1>https://github.com/{owner}/mactrl-core/archive/refs/tags/{tag}.tar.gz\g<2>{core_sha256}\g<3>',
+        rf'\g<1>https://github.com/{owner}/mactrl-core/archive/refs/tags/{core_tag}.tar.gz\g<2>{core_sha256}\g<3>',
         updated,
         count=1,
     )
@@ -100,7 +101,8 @@ def _stamp_mactrl_formula(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--owner", required=True, help="GitHub user or organization owning the repositories.")
-    parser.add_argument("--version", default="0.1.0", help="Release version (with or without leading 'v').")
+    parser.add_argument("--version", default="0.1.0", help="Release version for mactrl (with or without leading 'v').")
+    parser.add_argument("--core-version", default=None, help="Release version for mactrl-core (defaults to --version).")
     source = parser.add_mutually_exclusive_group(required=False)
     source.add_argument(
         "--repos-root",
@@ -122,7 +124,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     version = args.version.lstrip("v")
+    core_version = (args.core_version or args.version).lstrip("v")
     tag = f"v{version}"
+    core_tag = f"v{core_version}"
     formula_path = args.formula.resolve()
     repos_root = args.repos_root.resolve() if args.repos_root else None
 
@@ -131,27 +135,28 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     digests: dict[str, str] = {}
-    for repo_name in ("mactrl", "mactrl-core"):
-        url = f"https://github.com/{args.owner}/{repo_name}/archive/refs/tags/{tag}.tar.gz"
+    for repo_name, rver, rtag in (("mactrl", version, tag), ("mactrl-core", core_version, core_tag)):
+        url = f"https://github.com/{args.owner}/{repo_name}/archive/refs/tags/{rtag}.tar.gz"
         if repos_root is not None:
-            digests[repo_name] = _sha256_from_git_archive(repos_root / repo_name, repo_name, tag, version)
+            digests[repo_name] = _sha256_from_git_archive(repos_root / repo_name, repo_name, rtag, rver)
         else:
             digests[repo_name] = _sha256_from_url(url)
 
     if args.dry_run:
         for name, digest in digests.items():
-            print(f"[dry-run] {name:14s} {tag}  sha256={digest}")
+            print(f"[dry-run] {name:14s} sha256={digest}")
         return 0
 
     changed = _stamp_mactrl_formula(
         formula_path,
         owner=args.owner,
         tag=tag,
+        core_tag=core_tag,
         mactrl_sha256=digests["mactrl"],
         core_sha256=digests["mactrl-core"],
     )
     status = "updated" if changed else "unchanged"
-    print(f"[{status}] {formula_path} (owner={args.owner}, tag={tag})")
+    print(f"[{status}] {formula_path} (owner={args.owner}, mactrl={tag}, mactrl-core={core_tag})")
     for name, digest in digests.items():
         print(f"  {name:14s} sha256={digest}")
     return 0

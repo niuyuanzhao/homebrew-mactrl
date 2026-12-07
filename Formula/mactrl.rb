@@ -5,8 +5,8 @@ class Mactrl < Formula
   #   1. Push v0.1.0 tags for `mactrl-core` and `mactrl`
   #   2. Run `python3 scripts/stamp-tap.py --owner <github-user> --version 0.1.0`
   #      (fetches authoritative GitHub tarball SHA-256 checksums by default)
-  url "https://github.com/niuyuanzhao/mactrl/archive/refs/tags/v0.1.0.tar.gz"
-  sha256 "e35081a2231b85b22da76fd70f799fad980e179e450f01a25a05381938c9b94e"
+  url "https://github.com/niuyuanzhao/mactrl/archive/refs/tags/v0.1.1.tar.gz"
+  sha256 "7d8b4dfe95cfd4e3047da2a96f0664d2bdf3548ee67cca9efc9711c57fe27677"
   license "MIT"
 
   depends_on :macos
