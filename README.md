@@ -6,32 +6,37 @@ Ultra-lean single-formula Homebrew tap for the **MaCtrl** two-layer macOS workst
 
 1. **Layer 1 — Homebrew Bootstrapper (`Formula/mactrl.rb`)**:
    Installs only `mactrl` (`mpcli` + `mphost` + bundled `mactrl-core` + native C `tcc-anchor`),
-   pulling Homebrew's rolling `python@3` and `uv`. Zero duplicate Python virtualenvs, zero pinned
-   `python@3.14`, and zero bundled wheelhouses.
-2. **Layer 2 — Single Rolling `uv` Python (`mactrl sync-python`)**:
+   pinned to Homebrew `python@3.13` + `uv` so rolling Homebrew `python@3` minor bumps never break
+   `mactrl`'s isolated `libexec` virtualenv. Zero duplicate tool virtualenvs and zero bundled
+   wheelhouses.
+2. **Layer 2 — Single Rolling `uv` Python (`mactrl sync`)**:
    All 13 standalone MaCtrl Python tools (`mactrl-docker`, `uniclaudeproxy`, `claude-workspace`,
    `claude-code-kit`, `searxng-rag`, `vpnbox`, `tailscale-lanproxy`, `canvas-lms-mcp`,
    `colab-multi-mcp`, `rime-context-rerank`, `gemini-web-tui`, `macos-pdf-tools`, plus shared
-   `mactrl-core`) are resolved together into one rolling `uv` Python (`~/.local/bin/python3`) using
-   `uv pip compile --overrides python-overrides.txt` + `uv pip sync`, with console scripts symlinked
-   into `~/.local/bin/`.
+   `mactrl-core`) are declared via single-source `plugins:` (`source: github:<OWNER>/<repo>@main`
+   or `path:<dir>`) and resolved together into one rolling `uv` Python (`~/.local/bin/python3`)
+   using `uv pip compile --overrides` + `uv pip sync`, with console scripts symlinked into
+   `~/.local/bin/`.
 
-## Tap & Install
+## Fresh-Mac Quickstart
 
 ```bash
-brew tap <OWNER>/mactrl
+brew tap niuyuanzhao/mactrl
 brew install mactrl
 
-# Then reconcile your declarative profile and rolling uv Python tools:
-mactrl doctor --profile /path/to/workstation.yaml
-mactrl sync-python --profile /path/to/workstation.yaml
+# Initialize a starter declarative profile (or point to your existing private config repo):
+mactrl init
+mactrl plugin add github:niuyuanzhao/mactrl-docker@main
+
+# Full idempotent workstation sync (fetches plugins, Brew leaves, rolling uv Python, shell, services):
+mactrl sync
 ```
 
 ## Formula
 
 | Formula | Description | Binaries & Native Helpers | Dependencies |
 | --- | --- | --- | --- |
-| `mactrl` | Declarative macOS workstation CLI (`mpcli`, `mphost`) + C `tcc-anchor` | `mactrl`, `libexec/tcc-anchor/tcc-anchor` | `python@3`, `uv` |
+| `mactrl` | Declarative macOS workstation CLI (`mpcli`, `mphost`) + C `tcc-anchor` | `mactrl`, `libexec/tcc-anchor/tcc-anchor` | `python@3.13`, `uv` |
 
 ## Releasing & Stamping Checksums
 
@@ -39,11 +44,11 @@ Before publishing a tagged release on GitHub, stamp your GitHub owner, version, 
 checksums for both `mactrl` and `resource "mactrl-core"` inside `Formula/mactrl.rb`:
 
 ```bash
-# Compute checksums from local tagged git repositories:
-python3 scripts/stamp-tap.py --owner <github-user> --version 0.1.0 --repos-root ..
+# Default: compute authoritative checksums directly from published GitHub tag tarballs:
+python3 scripts/stamp-tap.py --owner <github-user> --version 0.1.0
 
-# Or compute authoritative checksums directly from published GitHub tag tarballs:
-python3 scripts/stamp-tap.py --owner <github-user> --version 0.1.0 --fetch
+# Or compute checksums from local tagged git repositories:
+python3 scripts/stamp-tap.py --owner <github-user> --version 0.1.0 --repos-root ..
 ```
 
 ## License

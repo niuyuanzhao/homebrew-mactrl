@@ -101,7 +101,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--owner", required=True, help="GitHub user or organization owning the repositories.")
     parser.add_argument("--version", default="0.1.0", help="Release version (with or without leading 'v').")
-    source = parser.add_mutually_exclusive_group(required=True)
+    source = parser.add_mutually_exclusive_group(required=False)
     source.add_argument(
         "--repos-root",
         type=Path,
@@ -110,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
     source.add_argument(
         "--fetch",
         action="store_true",
-        help="Fetch published GitHub tag tarballs over HTTPS to compute authoritative GitHub SHA-256 digests.",
+        help="Fetch published GitHub tag tarballs over HTTPS to compute authoritative GitHub SHA-256 digests (default).",
     )
     parser.add_argument(
         "--formula",
