@@ -1,56 +1,58 @@
-# homebrew-mactrl
+# MaCtrl Homebrew Tap
 
-Ultra-lean single-formula Homebrew tap for the **MaCtrl** two-layer macOS workstation architecture.
+Single-formula Homebrew tap for the **MaCtrl** monorepo (`v0.2.0`).
 
-## Two-Layer Architecture
+## Architecture
 
 1. **Layer 1 — Homebrew Bootstrapper (`Formula/mactrl.rb`)**:
-   Installs only `mactrl` (`mpcli` + `mphost` + bundled `mactrl-core` + native C `tcc-anchor`),
-   pinned to Homebrew `python@3.13` + `uv` so rolling Homebrew `python@3` minor bumps never break
-   `mactrl`'s isolated `libexec` virtualenv. Zero duplicate tool virtualenvs and zero bundled
-   wheelhouses.
-2. **Layer 2 — Single Rolling `uv` Python (`mactrl sync`)**:
-   All 13 standalone MaCtrl Python tools (`mactrl-docker`, `uniclaudeproxy`, `claude-workspace`,
-   `claude-code-kit`, `searxng-rag`, `vpnbox`, `tailscale-lanproxy`, `canvas-lms-mcp`,
-   `colab-multi-mcp`, `rime-context-rerank`, `gemini-web-tui`, `macos-pdf-tools`, plus shared
-   `mactrl-core`) are declared via single-source `plugins:` (`source: github:<OWNER>/<repo>@main`
-   or `path:<dir>`) and resolved together into one rolling `uv` Python (`~/.local/bin/python3`)
-   using `uv pip compile --overrides` + `uv pip sync`, with console scripts symlinked into
-   `~/.local/bin/`.
+   Installs `mactrl` (`packages/core[yaml-roundtrip]`, `packages/host`, `packages/cli`, and the
+   native C `tcc-anchor` helper) from the single `mactrl` monorepo tag archive into an isolated
+   `libexec` virtualenv pinned to Homebrew `python@3.13` + `uv`. Every Layer-1 PyPI runtime
+   dependency (including `ruamel.yaml` for comment-preserving YAML round-tripping and `setuptools`)
+   is pinned as a checksum-verified Homebrew `resource` stanza and installed strictly offline via
+   `--no-index --find-links`.
+2. **Layer 2 — Rolling `uv` Python (`mactrl sync`)**:
+   Optional plugins (`containers`, `gateway`, `workspace`, `claude`, `canvas`, `colab`,
+   `search-rag`, `vpnbox`, `tailscale-lanproxy`, `rime-rerank`, `macos-pdf-tools`)
+   install from one version-matched checkout of the `mactrl` monorepo (`{source_dir}/packages/...`)
+   into `~/.local/bin/python3` via `uv`, with console scripts mapped into `~/.local/bin/`.
 
 ## Fresh-Mac Quickstart
 
-```bash
+```sh
 brew tap niuyuanzhao/mactrl
-brew install mactrl
+brew install niuyuanzhao/mactrl/mactrl
 
-# Initialize a starter declarative profile (or point to your existing private config repo):
-mactrl init
-mactrl plugin add github:niuyuanzhao/mactrl-docker@main
+# Initialize a starter declarative profile in your chosen config directory:
+mactrl init --config ~/path/to/config
 
-# Full idempotent workstation sync (fetches plugins, Brew leaves, rolling uv Python, shell, services):
+# Full idempotent workstation sync:
 mactrl sync
 ```
 
 ## Formula
 
-| Formula | Description | Binaries & Native Helpers | Dependencies |
-| --- | --- | --- | --- |
-| `mactrl` | Declarative macOS workstation CLI (`mpcli`, `mphost`) + C `tcc-anchor` | `mactrl`, `libexec/tcc-anchor/tcc-anchor` | `python@3.13`, `uv` |
+| Formula | Payload | Dependencies |
+| --- | --- | --- |
+| `mactrl` | `mactrl-core[yaml-roundtrip]`, `mactrl-host`, `mactrl` CLI (`bin/mactrl`), and C `tcc-anchor` | `python@3.13`, `uv` |
 
 ## Releasing & Stamping Checksums
 
-Before publishing a tagged release on GitHub, stamp your GitHub owner, version, and SHA-256
-checksums for both `mactrl` and `resource "mactrl-core"` inside `Formula/mactrl.rb`:
+1. Refresh the Layer-1 lockfile and pinned PyPI `resource` stanzas in `Formula/mactrl.rb`:
 
-```bash
-# Default: compute authoritative checksums directly from published GitHub tag tarballs:
-python3 scripts/stamp-tap.py --owner <github-user> --version 0.1.0
+   ```sh
+   python3 scripts/stamp-tap.py --refresh-resources ../platform/packages/cli/requirements.lock
+   ```
 
-# Or compute checksums from local tagged git repositories:
-python3 scripts/stamp-tap.py --owner <github-user> --version 0.1.0 --repos-root ..
-```
+2. Tag and push `v0.2.0` on `github.com/niuyuanzhao/mactrl`, then stamp the authoritative GitHub
+   tag archive SHA-256 over HTTPS (never hash a local `git archive`):
 
-## License
+   ```sh
+   python3 scripts/stamp-tap.py --owner niuyuanzhao --version 0.2.0 --fetch
+   ```
 
-MIT — see [LICENSE](LICENSE).
+3. Verify Ruby formula syntax locally:
+
+   ```sh
+   ruby -c Formula/mactrl.rb
+   ```
