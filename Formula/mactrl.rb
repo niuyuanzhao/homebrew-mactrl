@@ -155,7 +155,8 @@ class Mactrl < Formula
     wheelhouse = buildpath/"_wheelhouse"
     wheelhouse.mkpath
     resources.each do |res|
-      res.verify_download_integrity(res.fetch)
+      res.fetch unless res.downloaded?
+      res.verify_download_integrity(res.cached_download)
       cp res.cached_download, wheelhouse/File.basename(res.url)
     end
 
