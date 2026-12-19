@@ -5,19 +5,22 @@ class Mactrl < Formula
   #   1. Tag and push `v0.2.0` on the single `mactrl` monorepo.
   #   2. Stamp the authoritative GitHub tag archive SHA-256 over HTTPS:
   #        python3 scripts/stamp-tap.py --owner niuyuanzhao --version 0.2.0 --fetch
-  url "https://github.com/niuyuanzhao/mactrl/archive/refs/tags/v0.2.42.tar.gz"
-  sha256 "eaecafcfb227eac922475eb66ec851e06ca8eff00dfbcc86fa1f0e626a88d9ee"
+  url "https://github.com/niuyuanzhao/mactrl/archive/refs/tags/v0.2.43.tar.gz"
+  sha256 "faedf5f24c0fca563f8a430588ed1c079bde53a0242c481f26c0cd944d46eb46"
   license "MIT"
 
   depends_on :macos
   depends_on arch: :arm64
   # Zero private Homebrew Python or libexec virtualenv: mactrl bootstraps and runs
   # directly inside the single user-space rolling uv-managed CPython (`~/.local/bin/python3`).
+  depends_on "go" => :build
   depends_on "uv"
 
   def install
     (libexec/"tcc-anchor").mkpath
     system "make", "-C", "native/tcc-anchor", "BUILD_DIR=#{libexec/"tcc-anchor"}"
+
+    system "make", "-C", "native/claude-select", "BUILD_DIR=#{bin}"
 
     %w[core host cli].each do |pkg|
       dest = libexec/"src/packages/#{pkg}"
@@ -114,5 +117,7 @@ class Mactrl < Formula
       assert_predicate opt_libexec/"src/packages/#{pkg}/src", :directory?
     end
     system opt_libexec/"tcc-anchor/tcc-anchor", "--once", "--pre", "/usr/bin/true", "--", "/usr/bin/true"
+    assert_predicate bin/"claude-select", :executable?
+    assert_match "claude-select", shell_output("#{bin/"claude-select"} --version")
   end
 end
