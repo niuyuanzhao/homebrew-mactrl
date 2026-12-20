@@ -5,8 +5,8 @@ class Mactrl < Formula
   #   1. Tag and push `v0.2.0` on the single `mactrl` monorepo.
   #   2. Stamp the authoritative GitHub tag archive SHA-256 over HTTPS:
   #        python3 scripts/stamp-tap.py --owner niuyuanzhao --version 0.2.0 --fetch
-  url "https://github.com/niuyuanzhao/mactrl/archive/refs/tags/v0.2.52.tar.gz"
-  sha256 "b92338de4148d46bc123b1d2600dbfccb1fad5e55f5d70c1d55304dc188d9e97"
+  url "https://github.com/niuyuanzhao/mactrl/archive/refs/tags/v0.2.53.tar.gz"
+  sha256 "52a9b003db9e71befc9b784a2675a6bd76900463d206e88aadccf4692c8e1582"
   license "MIT"
 
   depends_on :macos
